@@ -1,17 +1,21 @@
+import os
 from typing import Any, Dict, List
 
 import requests
 import streamlit as st
 
 
-DEFAULT_BACKEND_URL = "http://localhost:8000"
+DEFAULT_BACKEND_URL = "https://resumeats-1-4wp2.onrender.com"
 
 
 def _backend_url() -> str:
     try:
-        return st.secrets["backend"]["url"]
-    except (KeyError, FileNotFoundError):
-        return DEFAULT_BACKEND_URL
+        url = str(st.secrets["backend"]["url"]).strip()
+        if url:
+            return url.rstrip("/")
+    except (KeyError, FileNotFoundError, AttributeError):
+        pass
+    return os.getenv("BACKEND_URL", DEFAULT_BACKEND_URL).strip().rstrip("/")
 
 
 def _auth_headers(access_token: str) -> Dict[str, str]:
