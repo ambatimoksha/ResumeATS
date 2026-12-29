@@ -8,9 +8,8 @@ from groq import Groq
 logger=logging.getLogger('ats_resume_scorer')
 
 
-GROQ_MODEL='llama-3.3-70b-versatile'
-
 _client=None
+_resolved_model=None
 
 def _get_client()->Groq:
     global _client
@@ -21,6 +20,42 @@ def _get_client()->Groq:
             raise ValueError("GROQ_API_KEY environment variable not set")
         _client=Groq(api_key=api_key)
     return _client
+
+
+def _get_groq_model(client: Groq) -> str:
+    global _resolved_model
+    if _resolved_model:
+        return _resolved_model
+    env_model = os.getenv('GROQ_MODEL', '').strip()
+    if env_model:
+        _resolved_model = env_model
+        return _resolved_model
+
+    preferred = [
+        'llama-3.3-70b-versatile',
+        'openai/gpt-oss-120b',
+        'qwen/qwen3.8-27b',
+        'openai/gpt-oss-20b',
+        'llama-3.1-8b-instant',
+    ]
+    skip_tokens = ('whisper', 'orpheus', 'prompt-guard', 'safeguard', 'tts')
+    try:
+        models = client.models.list().data
+        available = [
+            m.id for m in models if not any(tok in m.id.lower() for tok in skip_tokens)
+        ]
+        for candidate in preferred:
+            if candidate in available:
+                _resolved_model = candidate
+                return _resolved_model
+        if available:
+            _resolved_model = available[0]
+            return _resolved_model
+    except Exception as exc:
+        logger.warning(f"Failed to list Groq models: {exc}")
+
+    _resolved_model = 'openai/gpt-oss-120b'
+    return _resolved_model
 
 RESUME_SYSTEM_PROMPT = (
     "You are a resume parser. Extract information from the resume "
@@ -78,7 +113,7 @@ Resume Text:
 def _call_groq(client:Groq, system_prompt:str, user_prompt:str)->str:
 
     response=client.chat.completions.create(
-        model=GROQ_MODEL, 
+        model=_get_groq_model(client), 
         messages=[
             {'role': 'system', 'content': system_prompt},
             {'role': 'user', 'content': user_prompt}
