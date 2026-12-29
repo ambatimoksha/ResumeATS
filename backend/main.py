@@ -29,9 +29,17 @@ async def lifespan(app:FastAPI):
         app.state.nlp = spacy.load(SPACY_MODEL_SECONDARY)
         logger.info(f'Loaded {SPACY_MODEL_SECONDARY} (fallback)')
 
-    logger.info(f'Loading SentenceTransformer: {SENTENCE_TRANSFORMER_MODEL}')
-    from sentence_transformers import SentenceTransformer
-    app.state.embedder = SentenceTransformer(SENTENCE_TRANSFORMER_MODEL)
+    logger.info(f'Loading lightweight FastEmbed model: {SENTENCE_TRANSFORMER_MODEL}')
+    from fastembed import TextEmbedding
+
+    class _FastEmbedder:
+        def __init__(self, model_name: str):
+            self._model = TextEmbedding(model_name=model_name)
+
+        def encode(self, text: str, convert_to_tensor: bool = False):
+            return next(self._model.embed([text]))
+
+    app.state.embedder = _FastEmbedder(SENTENCE_TRANSFORMER_MODEL)
     logger.info(f'Loaded {SENTENCE_TRANSFORMER_MODEL}')
 
     logger.info('All models loaded. API is ready to serve requests.')
