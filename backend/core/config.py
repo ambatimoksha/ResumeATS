@@ -16,9 +16,12 @@ APP_TITLE='ATS RESUME ANALYZER API'
 APP_VERSION='1.0.0'
 APP_DESCRIPTION='analyse resumes against job description using nlp + ml'
 
-ALLOWED_ORIGINS = [
-    'https://appapppy-ktwxupi73vqhjzweksze9d.streamlit.app/'
-]  
+_origins_env = os.getenv('ALLOWED_ORIGINS', '')
+ALLOWED_ORIGINS = (
+    [o.strip().rstrip('/') for o in _origins_env.split(',') if o.strip()]
+    if _origins_env
+    else ['*']
+)
 
 #file 
 MAX_FILE_SIZE_MB=5
@@ -34,7 +37,7 @@ SUPPORTED_MIME_TYPES = {
 SUPPORTED_EXTENSIONS = {'.pdf', '.doc', '.docx'}
 
 SPACY_MODEL_PRIMARY="en_core_web_md" #better accuracy
-SPACY_MODEL_SECONDARY='"en_core_web_sm' 
+SPACY_MODEL_SECONDARY="en_core_web_sm"
 SENTENCE_TRANSFORMER_MODEL = os.getenv("SENTENCE_TRANSFORMER_MODEL", "all-MiniLM-L6-v2")
 
 # Score component weights — this is business logic treated as config
